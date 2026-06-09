@@ -1,0 +1,13 @@
+name: reading_progress
+description: Pure Dart engine for verified reading progress, milestones, and comprehension scoring.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  equatable: ^2.0.8
+
+dev_dependencies:
+  test: ^1.25.0
