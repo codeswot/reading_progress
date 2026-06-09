@@ -287,7 +287,9 @@ class _StatCard extends StatelessWidget {
             _row('words on page', '$words'),
             _row(
               'engaged (this page)',
-              engaged == null ? '— (page closed)' : '${(engaged / 1000).toStringAsFixed(1)}s',
+              engaged == null
+                  ? '— (page closed)'
+                  : '${(engaged / 1000).toStringAsFixed(1)}s',
             ),
             _row('expected', '${(expectedMs / 1000).toStringAsFixed(1)}s'),
             _row('dwell ratio', ratio == null ? '—' : ratio.toStringAsFixed(2)),

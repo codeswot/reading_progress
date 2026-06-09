@@ -3,8 +3,15 @@ import 'events.dart';
 import 'reading_deps.dart';
 import 'reading_state.dart';
 
+/// The result of [reduce]: the next [ReadingState] and any [ProgressEffect]s
+/// produced by this event.
 typedef ProgressOutput = ({ReadingState state, List<ProgressEffect> effects});
 
+/// Folds a single [event] into [state] using [deps], returning the next state
+/// and any effects (points, milestones, completion).
+///
+/// Pure and deterministic — no side effects, no clock. The host applies the
+/// returned state and reacts to the effects.
 ProgressOutput reduce(
   ReadingState state,
   ReadingEvent event,
@@ -158,13 +165,15 @@ ProgressOutput _finalize(
   final alreadyDone = state.completedPages.contains(open.page);
   final words = deps.density.wordsAt(open.page);
   final expectedMs = state.wpm > 0 ? ((words / state.wpm) * 60000).round() : 0;
-  final skim = open.scrollSamples > 0 &&
+  final skim =
+      open.scrollSamples > 0 &&
       (open.skimSamples / open.scrollSamples) >= deps.config.skimRatio;
   final content = deps.density.contentPages;
   final isLastContent = content.isNotEmpty && open.page >= content.last;
   final advanced = direction == ExitDirection.forward || isLastContent;
 
-  final complete = !alreadyDone &&
+  final complete =
+      !alreadyDone &&
       deps.completion.isComplete(
         engagedMs: open.engagedMs,
         expectedMs: expectedMs,
@@ -183,8 +192,9 @@ ProgressOutput _finalize(
     final unit = deps.config.wordUnitSize;
     final threshold = deps.config.milestoneThresholdWords;
     final newPoints = unit > 0 ? wordsRead ~/ unit : state.pointsBanked;
-    final newMilestones =
-        threshold > 0 ? wordsRead ~/ threshold : state.milestonesReached;
+    final newMilestones = threshold > 0
+        ? wordsRead ~/ threshold
+        : state.milestonesReached;
 
     var next = state.copyWith(
       open: null,

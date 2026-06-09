@@ -5,8 +5,7 @@ BookDensity densityOf(
   List<int> words, {
   Set<int> skip = const {},
   Genre genre = Genre.nonFiction,
-}) =>
-    BookDensity(pageWords: words, skippablePages: skip, genre: genre);
+}) => BookDensity(pageWords: words, skippablePages: skip, genre: genre);
 
 ReadingState readPage(
   ReadingState state,
@@ -66,28 +65,30 @@ void main() {
   });
 
   group('page completion', () {
-    test('completes when active dwell exceeds k * expected and forward exit',
-        () {
-      final deps = ReadingDeps(density: densityOf([238]));
-      var state = ReadingState.initial(deps);
-      state = reduce(state, PageOpened(page: 0, atMs: 0), deps).state;
-      for (var t = 3000; t <= 39000; t += 3000) {
-        state = reduce(
+    test(
+      'completes when active dwell exceeds k * expected and forward exit',
+      () {
+        final deps = ReadingDeps(density: densityOf([238]));
+        var state = ReadingState.initial(deps);
+        state = reduce(state, PageOpened(page: 0, atMs: 0), deps).state;
+        for (var t = 3000; t <= 39000; t += 3000) {
+          state = reduce(
+            state,
+            Interaction(kind: InteractionKind.tap, atMs: t),
+            deps,
+          ).state;
+        }
+        final out = reduce(
           state,
-          Interaction(kind: InteractionKind.tap, atMs: t),
+          PageExited(page: 0, direction: ExitDirection.forward, atMs: 39000),
           deps,
-        ).state;
-      }
-      final out = reduce(
-        state,
-        PageExited(page: 0, direction: ExitDirection.forward, atMs: 39000),
-        deps,
-      );
-      expect(out.state.completedPages.contains(0), isTrue);
-      expect(out.state.wordsRead, 238);
-      expect(out.effects.whereType<PageCompleted>(), isNotEmpty);
-      expect(out.state.wpm, isNot(238));
-    });
+        );
+        expect(out.state.completedPages.contains(0), isTrue);
+        expect(out.state.wordsRead, 238);
+        expect(out.effects.whereType<PageCompleted>(), isNotEmpty);
+        expect(out.state.wpm, isNot(238));
+      },
+    );
 
     test('silent reading via ticks accrues engaged time with no taps', () {
       final deps = ReadingDeps(density: densityOf([238]));
