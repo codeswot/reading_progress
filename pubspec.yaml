@@ -1,6 +1,6 @@
 name: reading_progress
 description: A pure Dart engine for verified reading progress — confident-word milestones, active-dwell tracking, and reading-speed calibration.
-version: 0.0.1
+version: 0.0.2
 repository: https://github.com/codeswot/reading_progress
 homepage: https://github.com/codeswot/reading_progress
 issue_tracker: https://github.com/codeswot/reading_progress/issues

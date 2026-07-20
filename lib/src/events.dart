@@ -97,6 +97,15 @@ final class Tick extends ReadingEvent {
   const Tick({required int atMs}) : super(atMs);
 }
 
+/// The reader explicitly marked the book as finished (e.g. from a
+/// "mark as complete" affordance). Deterministically fast-forwards the
+/// book to its terminal state: every content page completed, word count
+/// capped at the book total, points and milestones caught up.
+final class BookMarkedComplete extends ReadingEvent {
+  /// Creates a mark-complete event at [atMs].
+  const BookMarkedComplete({required int atMs}) : super(atMs);
+}
+
 /// The app moved to the background. Pauses engaged-time accrual.
 final class AppBackgrounded extends ReadingEvent {
   /// Creates an app-backgrounded event at [atMs].

@@ -8,7 +8,9 @@ import 'reading_state.dart';
 typedef ProgressOutput = ({ReadingState state, List<ProgressEffect> effects});
 
 /// Folds a single [event] into [state] using [deps], returning the next state
-/// and any effects (points, milestones, completion).
+/// and any effects (points, milestones, completion). A [BookMarkedComplete]
+/// event jumps straight to the terminal state, catching up points and
+/// milestones and emitting [BookCompleted].
 ///
 /// Pure and deterministic — no side effects, no clock. The host applies the
 /// returned state and reacts to the effects.
@@ -22,9 +24,53 @@ ProgressOutput reduce(
     Interaction() => _onInteraction(state, event, deps),
     Tick() => _onTick(state, event, deps),
     PageExited() => _onPageExited(state, event, deps),
+    BookMarkedComplete() => _onBookMarkedComplete(state, deps),
     AppBackgrounded() => _onPause(state),
     ScreenOff() => _onPause(state),
   };
+}
+
+ProgressOutput _onBookMarkedComplete(ReadingState state, ReadingDeps deps) {
+  if (state.bookCompleted) {
+    return (state: state, effects: const <ProgressEffect>[]);
+  }
+  final content = deps.density.contentPages;
+  final wordsRead = deps.density.totalWords;
+  if (content.isEmpty || wordsRead <= 0) {
+    return (state: state, effects: const <ProgressEffect>[]);
+  }
+
+  final unit = deps.config.wordUnitSize;
+  final threshold = deps.config.milestoneThresholdWords;
+  final newPoints = unit > 0
+      ? (wordsRead ~/ unit).clamp(state.pointsBanked, 1 << 31)
+      : state.pointsBanked;
+  final newMilestones = threshold > 0
+      ? (wordsRead ~/ threshold).clamp(state.milestonesReached, 1 << 31)
+      : state.milestonesReached;
+
+  final effects = <ProgressEffect>[];
+  for (var point = state.pointsBanked + 1; point <= newPoints; point++) {
+    effects.add(PointBanked(point: point, wordsRead: wordsRead));
+  }
+  for (var index = state.milestonesReached; index < newMilestones; index++) {
+    effects.add(MilestoneReached(index: index, wordsRead: wordsRead));
+  }
+  effects.add(const BookCompleted());
+
+  return (
+    state: state.copyWith(
+      open: null,
+      partials: const {},
+      completedPages: {...state.completedPages, ...content},
+      visitedPages: {...state.visitedPages, ...content},
+      wordsRead: wordsRead,
+      pointsBanked: newPoints,
+      milestonesReached: newMilestones,
+      bookCompleted: true,
+    ),
+    effects: effects,
+  );
 }
 
 ProgressOutput _onPause(ReadingState state) {

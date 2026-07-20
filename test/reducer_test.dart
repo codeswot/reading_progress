@@ -353,4 +353,83 @@ void main() {
       expect(out.state.bookCompleted, isTrue);
     });
   });
+
+  group('mark complete', () {
+    test('jumps to terminal state with exact word total', () {
+      final deps = ReadingDeps(density: densityOf([300, 300, 300, 300]));
+      var state = ReadingState.initial(deps);
+      state = readPage(state, deps, 0, 0);
+      state = reduce(
+        state,
+        PageExited(page: 0, direction: ExitDirection.forward, atMs: 100000),
+        deps,
+      ).state;
+      state = reduce(state, PageOpened(page: 3, atMs: 100000), deps).state;
+
+      final out = reduce(state, BookMarkedComplete(atMs: 101000), deps);
+
+      expect(out.state.bookCompleted, isTrue);
+      expect(out.state.wordsRead, deps.density.totalWords);
+      expect(out.state.progressByWords(deps.density), 1.0);
+      expect(out.state.completedPages, {0, 1, 2, 3});
+      expect(out.state.visitedPages, containsAll({0, 1, 2, 3}));
+      expect(out.state.open, isNull);
+      expect(out.state.partials, isEmpty);
+      expect(out.effects.whereType<BookCompleted>(), isNotEmpty);
+    });
+
+    test('catches up milestones and emits their effects', () {
+      final deps = ReadingDeps(
+        density: densityOf([300, 300, 300, 300]),
+        config: const ProgressConfig(wordUnitSize: 300, milestoneThresholdUnits: 1),
+      );
+      var state = ReadingState.initial(deps);
+      state = readPage(state, deps, 0, 0);
+      state = reduce(
+        state,
+        PageExited(page: 0, direction: ExitDirection.forward, atMs: 100000),
+        deps,
+      ).state;
+      expect(state.milestonesReached, 1);
+
+      final out = reduce(state, BookMarkedComplete(atMs: 101000), deps);
+
+      expect(out.state.milestonesReached, 4);
+      expect(out.effects.whereType<MilestoneReached>().length, 3);
+      expect(out.effects.whereType<PointBanked>().length, 3);
+      expect(
+        out.effects.whereType<MilestoneReached>().every(
+          (m) => m.wordsRead == deps.density.totalWords,
+        ),
+        isTrue,
+      );
+    });
+
+    test('is a no-op when the book is already complete', () {
+      final deps = ReadingDeps(density: densityOf([238]));
+      var state = ReadingState.initial(deps);
+      state = readPage(state, deps, 0, 0);
+      state = reduce(
+        state,
+        PageExited(page: 0, direction: ExitDirection.forward, atMs: 100000),
+        deps,
+      ).state;
+      expect(state.bookCompleted, isTrue);
+
+      final out = reduce(state, BookMarkedComplete(atMs: 101000), deps);
+
+      expect(out.state, state);
+      expect(out.effects, isEmpty);
+    });
+
+    test('is a no-op for a book with no content', () {
+      final deps = ReadingDeps(density: densityOf([0], skip: {0}));
+      final state = ReadingState.initial(deps);
+
+      final out = reduce(state, BookMarkedComplete(atMs: 1000), deps);
+
+      expect(out.state.bookCompleted, isFalse);
+      expect(out.effects, isEmpty);
+    });
+  });
 }

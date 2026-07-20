@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.2
+
+- `BookMarkedComplete` event: lets the host offer an explicit "mark as complete" action. Deterministically fast-forwards to the terminal state — every content page completed and visited, `wordsRead` capped at the book total (never overshoots), points and milestones caught up with their `PointBanked` / `MilestoneReached` effects emitted, then `BookCompleted`. No-op when the book is already complete or has no content.
+
 ## 0.0.1
 
 - Initial release.
